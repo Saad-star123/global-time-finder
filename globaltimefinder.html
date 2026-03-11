@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Global Time Finder - হ্যাকার টাইম মেশিন</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-green: #00ff41;
+            --dark-green: #008f11;
+            --black: #0a0a0a;
+            --darker-black: #000000;
+            --gray: #1a1a1a;
+            --text-green: #00ff41;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background: var(--black);
+            color: var(--primary-green);
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* ম্যাট্রিক্স রেইন এফেক্ট */
+        #matrixCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0.15;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* হেডার স্টাইল */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 40px;
+            padding: 20px;
+            border: 1px solid var(--primary-green);
+            background: rgba(0, 0, 0, 0.8);
+            box-shadow: 0 0 20px rgba(0, 255, 65, 0.3);
+        }
+
+        /* গ্লিচ ইফেক্ট */
+        .glitch-wrapper {
+            padding: 10px;
+        }
+
+        .glitch {
+            font-size: 28px;
+            font-weight: bold;
+            text-transform: uppercase;
+            position: relative;
+            text-shadow: 0.05em 0 0 rgba(255, 0, 0, 0.75),
+                        -0.05em -0.025em 0 rgba(0, 255, 255, 0.75);
+            animation: glitch 500ms infinite;
+        }
+
+        .glitch::before,
+        .glitch::after {
+            content: attr(data-text);
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .glitch::before {
+            animation: glitch-effect 3s infinite;
+            color: #ff00ff;
+            z-index: -1;
+        }
+
+        .glitch::after {
+            animation: glitch-effect 2s infinite reverse;
+            color: #00ffff;
+            z-index: -2;
+        }
+
+        @keyframes glitch {
+            0% { transform: translate(0); }
+            20% { transform: translate(-2px, 2px); }
+            40% { transform: translate(-2px, -2px); }
+            60% { transform: translate(2px, 2px); }
+            80% { transform: translate(2px, -2px); }
+            100% { transform: translate(0); }
+        }
+
+        .subtitle {
+            font-size: 14px;
+            color: var(--dark-green);
+            margin-top: 5px;
+        }
+
+        /* ল্যাঙ্গুয়েজ সিলেক্টর */
+        .language-selector {
+            display: flex;
+            gap: 5px;
+        }
+
+        .lang-btn {
+            background: transparent;
+            border: 1px solid var(--primary-green);
+            color: var(--primary-green);
+            padding: 8px 12px;
+            cursor: pointer;
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .lang-btn:hover {
+            background: var(--primary-green);
+            color: var(--black);
+            box-shadow: 0 0 15px var(--primary-green);
+        }
+
+        .lang-btn.active {
+            background: var(--primary-green);
+            color: var(--black);
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        /* ইনপুট সেকশন */
+        .input-section {
+            background: rgba(0, 0, 0, 0.9);
+            border: 1px solid var(--primary-green);
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 0 30px rgba(0, 255, 65, 0.2);
+        }
+
+        .search-box {
+            display: flex;
+            align-items: center;
+            border: 1px solid var(--primary-green);
+            padding: 10px 15px;
+            margin-bottom: 20px;
+            background: var(--darker-black);
+        }
+
+        .search-box i {
+            margin-right: 10px;
+            color: var(--primary-green);
+        }
+
+        #locationInput {
+            width: 100%;
+            background: transparent;
+            border: none;
+            color: var(--primary-green);
+            font-size: 16px;
+            font-family: 'Courier New', monospace;
+            outline: none;
+        }
+
+        #locationInput::placeholder {
+            color: var(--dark-green);
+        }
+
+        .coordinates {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .coord-input {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .coord-input label {
+            margin-bottom: 5px;
+            color: var(--primary-green);
+            text-transform: uppercase;
+            font-size: 12px;
+            letter-spacing: 2px;
+        }
+
+        .coord-input input {
+            background: var(--darker-black);
+            border: 1px solid var(--primary-green);
+            color: var(--primary-green);
+            padding: 10px;
+            margin-bottom: 5px;
+            font-family: 'Courier New', monospace;
+        }
+
+        .coord-input select {
+            background: var(--darker-black);
+            border: 1px solid var(--primary-green);
+            color: var(--primary-green);
+            padding: 8px;
+            font-family: 'Courier New', monospace;
+        }
+
+        /* সাইবার বাটন */
+        .cyber-btn {
+            width: 100%;
+            padding: 15px;
+            background: transparent;
+            border: 2px solid var(--primary-green);
+            color: var(--primary-green);
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s;
+            font-family: 'Courier New', monospace;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+        }
+
+        .cyber-btn:hover {
+            background: var(--primary-green);
+            color: var(--black);
+            box-shadow: 0 0 40px var(--primary-green);
+        }
+
+        .scan-line {
+            position: absolute;
+            top: -100%;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(transparent, var(--primary-green), transparent);
+            animation: scan 2s linear infinite;
+            opacity: 0.3;
+        }
+
+        @keyframes scan {
+            0% { top: -100%; }
+            100% { top: 100%; }
+        }
+
+        /* ফলাফল সেকশন */
+        .result-section {
+            background: rgba(0, 0, 0, 0.9);
+            border: 1px solid var(--primary-green);
+            padding: 30px;
+            box-shadow: 0 0 30px rgba(0, 255, 65, 0.2);
+        }
+
+        .location-info {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px dashed var(--primary-green);
+        }
+
+        #locationName {
+            font-size: 24px;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+        }
+
+        .time-display {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .time-box {
+            text-align: center;
+            padding: 20px;
+            border: 1px solid var(--primary-green);
+            background: var(--darker-black);
+        }
+
+        .time-label {
+            font-size: 14px;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--dark-green);
+        }
+
+        .time-value {
+            font-size: 32px;
+            font-weight: bold;
+            text-shadow: 0 0 10px var(--primary-green);
+        }
+
+        .time-difference {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: linear-gradient(45deg, transparent, rgba(0, 255, 65, 0.1), transparent);
+        }
+
+        .diff-header {
+            font-size: 16px;
+            margin-bottom: 10px;
+            color: var(--dark-green);
+        }
+
+        .diff-value {
+            font-size: 36px;
+            font-weight: bold;
+            text-shadow: 0 0 20px var(--primary-green);
+        }
+
+        /* দ্রাঘিমা ভিজুয়ালাইজেশন */
+        .longitude-visual {
+            margin-top: 20px;
+        }
+
+        .visual-title {
+            text-align: center;
+            margin-bottom: 15px;
+            color: var(--dark-green);
+            text-transform: uppercase;
+            letter-spacing: 3px;
+        }
+
+        .globe-container {
+            position: relative;
+            height: 100px;
+            background: linear-gradient(90deg, #001100, #003300, #001100);
+            border: 1px solid var(--primary-green);
+            overflow: hidden;
+        }
+
+        .globe-line {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: repeating-linear-gradient(90deg,
+                transparent,
+                transparent 9px,
+                var(--primary-green) 9px,
+                var(--primary-green) 10px
+            );
+            opacity: 0.3;
+        }
+
+        .longitude-marker {
+            position: absolute;
+            top: 0;
+            height: 100%;
+            width: 2px;
+            background: var(--primary-green);
+            transform: translateX(-50%);
+            box-shadow: 0 0 20px var(--primary-green);
+        }
+
+        .marker-dot {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 10px;
+            height: 10px;
+            background: var(--primary-green);
+            border-radius: 50%;
+            box-shadow: 0 0 20px var(--primary-green);
+        }
+
+        .marker-label {
+            position: absolute;
+            top: -25px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--darker-black);
+            padding: 3px 8px;
+            border: 1px solid var(--primary-green);
+            font-size: 12px;
+            white-space: nowrap;
+        }
+
+        /* ফুটার */
+        footer {
+            margin-top: 40px;
+            padding: 20px;
+            border: 1px solid var(--primary-green);
+            background: rgba(0, 0, 0, 0.8);
+        }
+
+        .footer-content {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            font-size: 12px;
+            color: var(--dark-green);
+        }
+
+        .footer-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .hack-text {
+            animation: blink 2s infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* ক্রেডিট সেকশন */
+        .credit-section {
+            margin-top: 20px;
+            padding: 15px;
+            border: 1px dashed var(--primary-green);
+            background: rgba(0, 20, 0, 0.5);
+            text-align: center;
+        }
+
+        .credit-text {
+            font-size: 14px;
+            color: var(--primary-green);
+        }
+
+        .credit-text a {
+            color: var(--primary-green);
+            text-decoration: none;
+            border-bottom: 1px dashed var(--primary-green);
+            transition: all 0.3s;
+        }
+
+        .credit-text a:hover {
+            text-shadow: 0 0 10px var(--primary-green);
+            border-bottom: 1px solid var(--primary-green);
+        }
+
+        .signature {
+            font-size: 12px;
+            color: var(--dark-green);
+            margin-top: 5px;
+            letter-spacing: 2px;
+        }
+
+        /* রেসপনসিভ ডিজাইন */
+        @media (max-width: 768px) {
+            header {
+                flex-direction: column;
+                gap: 20px;
+            }
+            
+            .coordinates {
+                grid-template-columns: 1fr;
+            }
+            
+            .time-display {
+                grid-template-columns: 1fr;
+            }
+            
+            .glitch {
+                font-size: 20px;
+            }
+
+            .footer-row {
+                flex-direction: column;
+                text-align: center;
+            }
+        }
+    </style>
+    <!-- ফন্ট অ্যাওসোম ৬ -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <!-- ম্যাট্রিক্স রেইন এফেক্টের জন্য ক্যানভাস -->
+    <canvas id="matrixCanvas"></canvas>
+
+    <div class="container">
+        <!-- হেডার সেকশন -->
+        <header>
+            <div class="logo-container">
+                <div class="glitch-wrapper">
+                    <div class="glitch" data-text="GLOBAL TIME FINDER">GLOBAL TIME FINDER</div>
+                </div>
+                <div class="subtitle">
+                    <span class="lang-bn">দিগন্ত কালযন্ত্র</span>
+                    <span class="lang-en hidden">Horizon Time Machine</span>
+                    <span class="lang-ar hidden">آلة الزمن الأفقية</span>
+                    <span class="lang-ur hidden">افق کا زمانی آلہ</span>
+                    <span class="lang-hi hidden">क्षितिज कालयंत्र</span>
+                </div>
+            </div>
+            
+            <!-- ল্যাঙ্গুয়েজ সিলেক্টর -->
+            <div class="language-selector">
+                <button class="lang-btn active" data-lang="bn">বাং</button>
+                <button class="lang-btn" data-lang="en">ENG</button>
+                <button class="lang-btn" data-lang="ar">عرب</button>
+                <button class="lang-btn" data-lang="ur">اردو</button>
+                <button class="lang-btn" data-lang="hi">हिं</button>
+            </div>
+        </header>
+
+        <!-- মেইন কন্টেন্ট -->
+        <main>
+            <!-- ইনপুট সেকশন -->
+            <div class="input-section">
+                <div class="search-box">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="locationInput" placeholder="🔍 শহরের নাম লিখুন...">
+                </div>
+                
+                <div class="coordinates">
+                    <div class="coord-input">
+                        <label id="longitudeLabel">দ্রাঘিমা</label>
+                        <input type="number" id="longitude" step="0.1" placeholder="90.0">
+                        <select id="longDir">
+                            <option value="E">পূর্ব (E)</option>
+                            <option value="W">পশ্চিম (W)</option>
+                        </select>
+                    </div>
+                    <div class="coord-input">
+                        <label id="latitudeLabel">অক্ষাংশ</label>
+                        <input type="number" id="latitude" step="0.1" placeholder="23.8">
+                        <select id="latDir">
+                            <option value="N">উত্তর (N)</option>
+                            <option value="S">দক্ষিণ (S)</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <button id="getTimeBtn" class="cyber-btn">
+                    <span class="glow-text">#_সময়_নির্ণয়_করুন_</span>
+                    <span class="scan-line"></span>
+                </button>
+            </div>
+
+            <!-- ফলাফল সেকশন -->
+            <div class="result-section">
+                <div class="location-info">
+                    <h3 id="locationName">ঢাকা, বাংলাদেশ</h3>
+                    <div class="coordinates-display">
+                        <span id="displayLat">23.8° N</span> | 
+                        <span id="displayLon">90.4° E</span>
+                    </div>
+                </div>
+
+                <div class="time-display">
+                    <div class="time-box">
+                        <div class="time-label" id="localTimeLabel">স্থানীয় সময়</div>
+                        <div class="time-value" id="localTime">--:--:--</div>
+                    </div>
+                    <div class="time-box">
+                        <div class="time-label" id="gmtLabel">GMT সময়</div>
+                        <div class="time-value" id="gmtTime">--:--:--</div>
+                    </div>
+                </div>
+
+                <div class="time-difference">
+                    <div class="diff-header">
+                        <i class="fas fa-clock"></i>
+                        <span id="diffLabel">সময়ের পার্থক্য</span>
+                    </div>
+                    <div class="diff-value" id="timeDiff">GMT+6:00</div>
+                </div>
+
+                <!-- দ্রাঘিমা ভিজুয়ালাইজেশন -->
+                <div class="longitude-visual">
+                    <div class="visual-title" id="visualTitle">দ্রাঘিমা বিশ্লেষণ</div>
+                    <div class="globe-container">
+                        <div class="globe-line"></div>
+                        <div class="longitude-marker" style="left: 75%" id="longMarker">
+                            <div class="marker-dot"></div>
+                            <div class="marker-label" id="markerLabel">90°E</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ক্রেডিট সেকশন - আপনার নাম ও ওয়েবসাইট -->
+            <div class="credit-section">
+                <div class="credit-text">
+                    <i class="fas fa-code"></i> 
+                    <span class="lang-bn">তৈরি করেছেন</span>
+                    <span class="lang-en hidden">Created by</span>
+                    <span class="lang-ar hidden">تم إنشاؤه بواسطة</span>
+                    <span class="lang-ur hidden">تخلیق کردہ</span>
+                    <span class="lang-hi hidden">द्वारा निर्मित</span>
+                    : <a href="https://shadhinbanglastore-a11y.github.io/Saad/" target="_blank"><strong>SAAD MOHAMMAD OBAIDULLAH</strong></a>
+                </div>
+                <div class="signature">
+                    <i class="fas fa-terminal"></i> >_ v1.0.0 | &copy; 2026 | [cyber_time_machine]
+                </div>
+            </div>
+        </main>
+
+        <!-- ফুটার -->
+        <footer>
+            <div class="footer-content">
+                <div class="footer-row">
+                    <div class="hack-text">>_ সিস্টেম স্ট্যাটাস: অনলাইন_</div>
+                    <div class="hack-text">>_ স্যাটেলাইট সংযোগ: সক্রিয়_</div>
+                </div>
+                <div class="footer-row">
+                    <div class="hack-text">>_ বর্তমান টার্গেট: পৃথিবী_</div>
+                    <div class="hack-text">>_ এনক্রিপশন: AES-256_</div>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        // ম্যাট্রিক্স রেইন এফেক্ট
+        const canvas = document.getElementById('matrixCanvas');
+        const ctx = canvas.getContext('2d');
+
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const matrix = "ABCDEFGHIJKLMNOPQRSTUVWXYZ123456789@#$%^&*()*&^%+-/~{[|`]}";
+        const matrixArray = matrix.split("");
+
+        const fontSize = 14;
+        const columns = canvas.width / fontSize;
+
+        const drops = [];
+        for (let x = 0; x < columns; x++) {
+            drops[x] = 1;
+        }
+
+        function drawMatrix() {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.04)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            ctx.fillStyle = '#00ff41';
+            ctx.font = fontSize + 'px monospace';
+            
+            for (let i = 0; i < drops.length; i++) {
+                const text = matrixArray[Math.floor(Math.random() * matrixArray.length)];
+                ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+                
+                if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+                    drops[i] = 0;
+                }
+                drops[i]++;
+            }
+        }
+
+        setInterval(drawMatrix, 35);
+
+        // ভাষা ব্যবস্থাপনা
+        const translations = {
+            bn: {
+                title: 'দিগন্ত কালযন্ত্র',
+                longitude: 'দ্রাঘিমা',
+                latitude: 'অক্ষাংশ',
+                getTime: 'সময় নির্ণয় করুন',
+                localTime: 'স্থানীয় সময়',
+                gmtTime: 'GMT সময়',
+                timeDiff: 'সময়ের পার্থক্য',
+                visualTitle: 'দ্রাঘিমা বিশ্লেষণ',
+                searchPlaceholder: '🔍 শহরের নাম লিখুন...',
+                createdBy: 'তৈরি করেছেন'
+            },
+            en: {
+                title: 'Horizon Time Machine',
+                longitude: 'Longitude',
+                latitude: 'Latitude',
+                getTime: 'Get Time',
+                localTime: 'Local Time',
+                gmtTime: 'GMT Time',
+                timeDiff: 'Time Difference',
+                visualTitle: 'Longitude Analysis',
+                searchPlaceholder: '🔍 Enter city name...',
+                createdBy: 'Created by'
+            },
+            ar: {
+                title: 'آلة الزمن الأفقية',
+                longitude: 'خط الطول',
+                latitude: 'خط العرض',
+                getTime: 'احصل على الوقت',
+                localTime: 'التوقيت المحلي',
+                gmtTime: 'توقيت غرينتش',
+                timeDiff: 'فرق التوقيت',
+                visualTitle: 'تحليل خط الطول',
+                searchPlaceholder: '🔍 أدخل اسم المدينة...',
+                createdBy: 'تم إنشاؤه بواسطة'
+            },
+            ur: {
+                title: 'افق کا زمانی آلہ',
+                longitude: 'طول البلد',
+                latitude: 'عرض البلد',
+                getTime: 'وقت حاصل کریں',
+                localTime: 'مقامی وقت',
+                gmtTime: 'GMT وقت',
+                timeDiff: 'وقت کا فرق',
+                visualTitle: 'طول البلد کا تجزیہ',
+                searchPlaceholder: '🔍 شہر کا نام درج کریں...',
+                createdBy: 'تخلیق کردہ'
+            },
+            hi: {
+                title: 'क्षितिज कालयंत्र',
+                longitude: 'देशांतर',
+                latitude: 'अक्षांश',
+                getTime: 'समय प्राप्त करें',
+                localTime: 'स्थानीय समय',
+                gmtTime: 'GMT समय',
+                timeDiff: 'समय अंतर',
+                visualTitle: 'देशांतर विश्लेषण',
+                searchPlaceholder: '🔍 शहर का नाम दर्ज करें...',
+                createdBy: 'द्वारा निर्मित'
+            }
+        };
+
+        // শহরের তথ্য ডাটাবেস
+        const cities = {
+            'dhaka': { name: 'ঢাকা', lat: 23.8, lon: 90.4, country: 'বাংলাদেশ' },
+            'london': { name: 'লন্ডন', lat: 51.5, lon: -0.1, country: 'যুক্তরাজ্য' },
+            'tokyo': { name: 'টোকিও', lat: 35.7, lon: 139.7, country: 'জাপান' },
+            'newyork': { name: 'নিউ ইয়র্ক', lat: 40.7, lon: -74.0, country: 'মার্কিন যুক্তরাষ্ট্র' },
+            'dubai': { name: 'দুবাই', lat: 25.2, lon: 55.3, country: 'সংযুক্ত আরব আমিরাত' },
+            'mumbai': { name: 'মুম্বাই', lat: 19.1, lon: 72.9, country: 'ভারত' },
+            'karachi': { name: 'করাচি', lat: 24.9, lon: 67.0, country: 'পাকিস্তান' },
+            'riyadh': { name: 'রিয়াদ', lat: 24.7, lon: 46.7, country: 'সৌদি আরব' },
+            'tehran': { name: 'তেহরান', lat: 35.7, lon: 51.4, country: 'ইরান' },
+            'cairo': { name: 'কায়রো', lat: 30.0, lon: 31.2, country: 'মিশর' },
+            'istanbul': { name: 'ইস্তাম্বুল', lat: 41.0, lon: 28.9, country: 'তুরস্ক' },
+            'rome': { name: 'রোম', lat: 41.9, lon: 12.5, country: 'ইতালি' },
+            'paris': { name: 'প্যারিস', lat: 48.9, lon: 2.3, country: 'ফ্রান্স' },
+            'berlin': { name: 'বার্লিন', lat: 52.5, lon: 13.4, country: 'জার্মানি' },
+            'moscow': { name: 'মস্কো', lat: 55.8, lon: 37.6, country: 'রাশিয়া' },
+            'beijing': { name: 'বেইজিং', lat: 39.9, lon: 116.4, country: 'চীন' },
+            'seoul': { name: 'সিউল', lat: 37.6, lon: 127.0, country: 'দক্ষিণ কোরিয়া' },
+            'bangkok': { name: 'ব্যাংকক', lat: 13.7, lon: 100.5, country: 'থাইল্যান্ড' },
+            'singapore': { name: 'সিঙ্গাপুর', lat: 1.3, lon: 103.8, country: 'সিঙ্গাপুর' },
+            'sydney': { name: 'সিডনি', lat: -33.9, lon: 151.2, country: 'অস্ট্রেলিয়া' },
+            'losangeles': { name: 'লস অ্যাঞ্জেলেস', lat: 34.1, lon: -118.2, country: 'মার্কিন যুক্তরাষ্ট্র' },
+            'chicago': { name: 'শিকাগো', lat: 41.9, lon: -87.6, country: 'মার্কিন যুক্তরাষ্ট্র' },
+            'toronto': { name: 'টরন্টো', lat: 43.7, lon: -79.4, country: 'কানাডা' },
+            'mexicocity': { name: 'মেক্সিকো সিটি', lat: 19.4, lon: -99.1, country: 'মেক্সিকো' },
+            'saopaulo': { name: 'সাও পাওলো', lat: -23.5, lon: -46.6, country: 'ব্রাজিল' },
+            'buenosaires': { name: 'বুয়েনোস আইরেস', lat: -34.6, lon: -58.4, country: 'আর্জেন্টিনা' },
+            'lagos': { name: 'লাগোস', lat: 6.5, lon: 3.4, country: 'নাইজেরিয়া' },
+            'nairobi': { name: 'নাইরোবি', lat: -1.3, lon: 36.8, country: 'কেনিয়া' },
+            'johannesburg': { name: 'জোহানেসবার্গ', lat: -26.2, lon: 28.0, country: 'দক্ষিণ আফ্রিকা' },
+            'saad': { name: 'সাদ মোহাম্মদ ওবায়দুল্লাহ', lat: 23.8, lon: 90.4, country: 'বাংলাদেশ' } // আপনার নামে একটি এন্ট্রি
+        };
+
+        // ভাষা পরিবর্তন ফাংশন
+        document.querySelectorAll('.lang-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                
+                const lang = this.dataset.lang;
+                
+                // ভাষা অনুযায়ী টেক্সট পরিবর্তন
+                document.getElementById('longitudeLabel').textContent = translations[lang].longitude;
+                document.getElementById('latitudeLabel').textContent = translations[lang].latitude;
+                document.getElementById('getTimeBtn').querySelector('.glow-text').textContent = translations[lang].getTime;
+                document.getElementById('localTimeLabel').textContent = translations[lang].localTime;
+                document.getElementById('gmtLabel').textContent = translations[lang].gmtTime;
+                document.getElementById('diffLabel').textContent = translations[lang].timeDiff;
+                document.getElementById('visualTitle').textContent = translations[lang].visualTitle;
+                document.getElementById('locationInput').placeholder = translations[lang].searchPlaceholder;
+                
+                // সাবটাইটেল পরিবর্তন
+                document.querySelectorAll('.subtitle span').forEach(span => span.classList.add('hidden'));
+                document.querySelector(`.lang-${lang}`).classList.remove('hidden');
+                
+                // ক্রেডিট সেকশনের টেক্সট পরিবর্তন
+                document.querySelectorAll('.credit-text span').forEach(span => span.classList.add('hidden'));
+                document.querySelector(`.credit-text .lang-${lang}`).classList.remove('hidden');
+            });
+        });
+
+        // সার্চ ফাংশনালিটি
+        document.getElementById('locationInput').addEventListener('input', function(e) {
+            const searchTerm = e.target.value.toLowerCase();
+            
+            for (let [key, city] of Object.entries(cities)) {
+                if (key.includes(searchTerm) || city.name.includes(searchTerm) || city.country.includes(searchTerm)) {
+                    document.getElementById('latitude').value = Math.abs(city.lat);
+                    document.getElementById('longitude').value = Math.abs(city.lon);
+                    
+                    if (city.lon > 0) {
+                        document.getElementById('longDir').value = 'E';
+                    } else {
+                        document.getElementById('longDir').value = 'W';
+                    }
+                    
+                    if (city.lat > 0) {
+                        document.getElementById('latDir').value = 'N';
+                    } else {
+                        document.getElementById('latDir').value = 'S';
+                    }
+                    
+                    document.getElementById('locationName').textContent = `${city.name}, ${city.country}`;
+                    calculateTime();
+                    break;
+                }
+            }
+        });
+
+        // সময় গণনা ফাংশন
+        function calculateTime() {
+            const lon = parseFloat(document.getElementById('longitude').value) || 0;
+            const lat = parseFloat(document.getElementById('latitude').value) || 0;
+            const lonDir = document.getElementById('longDir').value;
+            const latDir = document.getElementById('latDir').value;
+            
+            // দ্রাঘিমা অনুযায়ী GMT অফসেট (প্রতি 15 ডিগ্রি = 1 ঘন্টা)
+            let gmtOffset = lon / 15;
+            if (lonDir === 'W') {
+                gmtOffset = -gmtOffset;
+            }
+            
+            // বর্তমান সময় GMT
+            const now = new Date();
+            const gmtTime = now.toUTCString().split(' ')[4];
+            
+            // স্থানীয় সময় গণনা
+            const localTime = new Date(now.getTime() + (gmtOffset * 60 * 60 * 1000));
+            const localTimeString = localTime.toTimeString().split(' ')[0];
+            
+            // ডিসপ্লে আপডেট
+            document.getElementById('gmtTime').textContent = gmtTime;
+            document.getElementById('localTime').textContent = localTimeString;
+            
+            // সময়ের পার্থক্য
+            const diffHour = Math.floor(gmtOffset);
+            const diffMin = Math.abs(Math.round((gmtOffset - diffHour) * 60));
+            
+            let diffString = '';
+            if (gmtOffset >= 0) {
+                diffString = `GMT+${diffHour}:${diffMin.toString().padStart(2, '0')}`;
+            } else {
+                diffString = `GMT${diffHour}:${diffMin.toString().padStart(2, '0')}`;
+            }
+            
+            document.getElementById('timeDiff').textContent = diffString;
+            
+            // অক্ষাংশ/দ্রাঘিমা ডিসপ্লে
+            document.getElementById('displayLat').textContent = `${Math.abs(lat)}° ${latDir}`;
+            document.getElementById('displayLon').textContent = `${Math.abs(lon)}° ${lonDir}`;
+            
+            // দ্রাঘিমা মার্কার আপডেট (0° থেকে 180° পর্যন্ত)
+            const markerPosition = (lon / 180) * 100;
+            document.getElementById('longMarker').style.left = `${Math.min(100, Math.max(0, markerPosition))}%`;
+            document.getElementById('markerLabel').textContent = `${lon}°${lonDir}`;
+        }
+
+        // বাটন ক্লিক ইভেন্ট
+        document.getElementById('getTimeBtn').addEventListener('click', calculateTime);
+
+        // ইনপুট ফিল্ডে এন্টার প্রেস করেও সময় দেখা যায়
+        document.querySelectorAll('input').forEach(input => {
+            input.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    calculateTime();
+                }
+            });
+        });
+
+        // পেজ লোড হলে ঢাকার সময় দেখাও
+        window.addEventListener('load', function() {
+            document.getElementById('longitude').value = 90.4;
+            document.getElementById('latitude').value = 23.8;
+            document.getElementById('longDir').value = 'E';
+            document.getElementById('latDir').value = 'N';
+            document.getElementById('locationName').textContent = 'ঢাকা, বাংলাদেশ';
+            calculateTime();
+            
+            // প্রতি সেকেন্ডে সময় আপডেট
+            setInterval(calculateTime, 1000);
+        });
+
+        // রেসপনসিভ ক্যানভাস
+        window.addEventListener('resize', function() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+    </script>
+</body>
+</html>
